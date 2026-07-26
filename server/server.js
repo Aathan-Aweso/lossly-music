@@ -2,9 +2,10 @@ const http = require('http');
 const app = require('./app');
 const { connectDb } = require('./config/db');
 const { attach: attachRooms } = require('./modules/rooms/ws');
-const { PORT, HOST } = require('./config');
+const { PORT, HOST, assertProductionSecrets } = require('./config');
 
 async function start() {
+  assertProductionSecrets();
   await connectDb();
 
   const httpServer = http.createServer(app);
