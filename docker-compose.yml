@@ -1,0 +1,70 @@
+# Self-hosted stack: player + database + Cloudflare Tunnel.
+# Everything runs on your machine; the tunnel publishes it over HTTPS without
+# opening a single port on your router.
+#
+#   ./setup.sh          generate secrets into .env
+#   docker compose up -d --build
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    # Deliberately no `ports:` — Mongo is reachable only from the app container
+    # on the internal compose network, never from the LAN or the internet.
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 5001
+      HOST: 0.0.0.0
+      MONGODB_URI: mongodb://mongo:27017/lossly-music
+      UPLOAD_DIR: /data/uploads
+      # Required. setup.sh writes these into .env; the server refuses to boot
+      # if they are missing, rather than falling back to an insecure default.
+      JWT_SECRET: ${JWT_SECRET:?run ./setup.sh first}
+      SESSION_SECRET: ${SESSION_SECRET:?run ./setup.sh first}
+      # Must exactly match your public URL, or the browser blocks API calls.
+      CLIENT_URL: ${CLIENT_URL:?set this to your https:// hostname in .env}
+      MAX_FILE_SIZE: ${MAX_FILE_SIZE:-100000000}
+    volumes:
+      # Your library, on the host filesystem so it is easy to back up and
+      # survives `docker compose down`.
+      - ./data/uploads:/data/uploads
+      # Drop files here for bulk import (read-only to the container).
+      - ./songs:/import:ro
+    ports:
+      # Bound to loopback only: reachable at http://localhost:5001 on this
+      # machine for testing. Public access goes through the tunnel instead.
+      - "127.0.0.1:5001:5001"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5001/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      # From the Cloudflare Zero Trust dashboard when you create the tunnel.
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?create a tunnel and put its token in .env}
+    depends_on:
+      - app
+
+volumes:
+  mongo-data:
