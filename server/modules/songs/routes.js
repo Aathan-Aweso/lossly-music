@@ -80,7 +80,11 @@ router.post('/upload', auth, requireFullAccount, (req, res) => {
 // GET /api/songs — full library, newest first.
 router.get('/', async (req, res) => {
   try {
+    // Beat grids run to hundreds of floats per track; the list view only
+    // needs the summary fields, so they are projected out here and fetched
+    // per-track from /api/mix/:id/analysis when actually needed.
     const songs = await Song.find()
+      .select('-analysis.beatGrid -analysis.downbeats')
       .sort({ createdAt: -1 })
       .populate('addedBy', 'username');
     res.json(songs);
@@ -117,6 +121,7 @@ router.get('/search', async (req, res) => {
     const songs = await Song.find({
       $or: [{ title: rx }, { artist: rx }, { album: rx }, { genre: rx }],
     })
+      .select('-analysis.beatGrid -analysis.downbeats')
       .limit(50)
       .populate('addedBy', 'username');
 

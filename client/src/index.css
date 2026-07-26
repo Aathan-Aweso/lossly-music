@@ -1,37 +1,73 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
+/* No @import for webfonts: the server's CSP allows styles and fonts only from
+   'self', so a Google Fonts import is blocked in production and silently falls
+   back. The Tailwind system stack renders SF Pro / Segoe UI natively instead. */
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-gray-950 text-gray-100 antialiased;
+    /* Two faint coloured washes keep the near-black from reading as flat grey
+       without competing with album art. */
+    background-image:
+      radial-gradient(60rem 60rem at 85% -10%, rgba(20, 184, 166, 0.10), transparent 60%),
+      radial-gradient(50rem 50rem at 0% 0%, rgba(217, 151, 63, 0.07), transparent 55%);
+    background-attachment: fixed;
+  }
+
+  /* Times, bitrates and BPM must not jitter as digits change. */
+  .tabular,
+  time {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+  }
+
+  ::selection {
+    @apply bg-primary-500/30 text-white;
+  }
+}
+
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 10px;
+  height: 10px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 4px;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.4);
-  border-radius: 4px;
+  background: rgba(139, 139, 152, 0.25);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.6);
+  background: rgba(139, 139, 152, 0.45);
+  background-clip: content-box;
 }
+
+/* ── range inputs (volume) ─────────────────────────────────────────────────── */
 
 input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
+  height: 18px;
+  cursor: pointer;
 }
 
 input[type='range']::-webkit-slider-runnable-track {
-  background: rgba(148, 163, 184, 0.35);
-  border-radius: 4px;
-  height: 4px;
+  background: rgba(139, 139, 152, 0.3);
+  border-radius: 999px;
+  height: 3px;
 }
 
 input[type='range']::-webkit-slider-thumb {
@@ -39,62 +75,110 @@ input[type='range']::-webkit-slider-thumb {
   appearance: none;
   width: 12px;
   height: 12px;
-  background: #f8fafc;
+  background: #f2f2f5;
   border-radius: 50%;
-  margin-top: -4px;
-  cursor: pointer;
+  margin-top: -4.5px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type='range']:hover::-webkit-slider-thumb {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 6px rgba(45, 212, 191, 0.15);
 }
 
 input[type='range']::-moz-range-track {
-  background: rgba(148, 163, 184, 0.35);
-  border-radius: 4px;
-  height: 4px;
+  background: rgba(139, 139, 152, 0.3);
+  border-radius: 999px;
+  height: 3px;
 }
 
 input[type='range']::-moz-range-thumb {
   width: 12px;
   height: 12px;
-  background: #f8fafc;
+  background: #f2f2f5;
   border-radius: 50%;
   border: none;
-  cursor: pointer;
-}
-
-body {
-  @apply bg-gray-900 text-white;
-  font-family: 'Space Grotesk', sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
-}
-
-@layer base {
-  body {
-    @apply bg-gray-900 text-white;
-  }
 }
 
 @layer components {
-  .btn {
-    @apply rounded-md px-4 py-2 font-medium transition-colors duration-200;
-  }
-
-  .btn-primary {
-    @apply bg-primary-600 text-white hover:bg-primary-700;
-  }
-
-  .btn-secondary {
-    @apply bg-gray-700 text-white hover:bg-gray-600;
-  }
-
-  .input {
-    @apply w-full rounded-md border border-gray-700 bg-gray-800 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500;
+  /* Frosted panel — the base surface for the navbar, player and cards. */
+  .glass {
+    @apply border border-white/10 bg-white/[0.04] backdrop-blur-xl;
   }
 
   .card {
-    @apply rounded-lg bg-gray-800 p-4 shadow-lg;
+    @apply rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition
+           duration-300 hover:border-white/20 hover:bg-white/[0.06];
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2
+           text-sm font-medium transition duration-200
+           disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .btn-primary {
+    @apply bg-primary-500 text-gray-950 hover:bg-primary-400
+           hover:shadow-glow active:scale-[0.98];
+  }
+
+  .btn-ghost {
+    @apply border border-white/10 text-gray-200 hover:border-white/25
+           hover:bg-white/5 hover:text-white;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5
+           text-sm text-white placeholder-gray-500 outline-none transition
+           focus:border-primary-500/60 focus:bg-white/[0.07]
+           focus:ring-2 focus:ring-primary-500/20;
+  }
+
+  /* Small metadata pills: format, bitrate, sample rate, BPM, key. */
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5
+           text-[10px] font-semibold uppercase tracking-wider;
+  }
+
+  .chip-lossless {
+    @apply border-primary-500/30 bg-primary-500/10 text-primary-300;
+  }
+
+  .chip-hires {
+    @apply border-hires-500/30 bg-hires-500/10 text-hires-300;
+  }
+
+  .chip-muted {
+    @apply border-white/10 bg-white/5 text-gray-400;
+  }
+
+  /* Section heading with a hairline rule that fades out. */
+  .rule {
+    @apply relative pb-3;
+  }
+
+  .rule::after {
+    content: '';
+    @apply absolute bottom-0 left-0 h-px w-full;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.18), transparent);
+  }
+}
+
+/* Equaliser bars shown on the currently-playing row. */
+.eq-bar {
+  transform-origin: bottom;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  html {
+    scroll-behavior: auto;
   }
 }

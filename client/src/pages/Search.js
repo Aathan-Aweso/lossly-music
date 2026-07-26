@@ -1,21 +1,21 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import axios from 'axios';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { usePlayer } from '../contexts/PlayerContext';
 import { useDebounce } from '../hooks/useDebounce';
+import TrackRow from '../components/TrackRow';
 import config from '../config';
 
 const Search = () => {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState({
-    songs: [],
-    playlists: []
-  });
+  const [results, setResults] = useState({ songs: [], playlists: [] });
   const [loading, setLoading] = useState(false);
-  const debouncedQuery = useDebounce(query, 500);
-  const { playSong } = usePlayer();
+  const debouncedQuery = useDebounce(query, 400);
+  const { playQueue, currentSong, isPlaying } = usePlayer();
 
   useEffect(() => {
-    const searchContent = async () => {
+    const run = async () => {
       if (!debouncedQuery.trim()) {
         setResults({ songs: [], playlists: [] });
         return;
@@ -23,123 +23,113 @@ const Search = () => {
 
       setLoading(true);
       try {
+        const q = encodeURIComponent(debouncedQuery);
         const [songsRes, playlistsRes] = await Promise.all([
-          axios.get(`/api/songs/search?q=${debouncedQuery}`),
-          axios.get(`/api/playlists/search?q=${debouncedQuery}`)
+          axios.get(`/api/songs/search?q=${q}`),
+          axios.get(`/api/playlists/search?q=${q}`).catch(() => ({ data: [] })),
         ]);
-        setResults({
-          songs: songsRes.data,
-          playlists: playlistsRes.data
-        });
-      } catch (error) {
-        console.error('Search failed:', error);
+        setResults({ songs: songsRes.data, playlists: playlistsRes.data });
+      } catch (err) {
+        console.error('Search failed:', err);
       } finally {
         setLoading(false);
       }
     };
 
-    searchContent();
+    run();
   }, [debouncedQuery]);
 
+  const hasQuery = debouncedQuery.trim().length > 0;
+  const empty = hasQuery && !loading && !results.songs.length && !results.playlists.length;
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <div className="relative">
+        <MagnifyingGlassIcon className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500" />
         <input
-          type="text"
-          placeholder="Search songs, artists, or playlists..."
+          type="search"
+          placeholder="Search tracks, artists, albums…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="input pl-12 text-lg"
+          autoFocus
+          className="input py-4 pl-12 text-base"
         />
-        <svg
-          className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-          />
-        </svg>
       </div>
 
-      {loading ? (
-        <div className="flex justify-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary-500"></div>
+      {loading && (
+        <div className="space-y-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-16 animate-pulse rounded-xl bg-white/[0.03]" />
+          ))}
         </div>
-      ) : (
-        <>
-          {/* Songs Results */}
-          {results.songs.length > 0 && (
-            <section>
-              <h2 className="text-2xl font-bold text-white mb-6">Songs</h2>
-              <div className="space-y-2">
-                {results.songs.map((song) => (
-                  <div
-                    key={song._id}
-                    className="flex items-center justify-between p-4 bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors duration-200"
-                  >
-                    <div className="flex items-center space-x-4">
-                      <img
-                        src={`${config.API_URL}/api/songs/cover/${song.coverArt}`}
-                        alt={song.title}
-                        className="w-12 h-12 rounded-md"
-                      />
-                      <div>
-                        <h3 className="font-medium text-white">{song.title}</h3>
-                        <p className="text-sm text-gray-400">{song.artist}</p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => playSong(song)}
-                      className="text-primary-500 hover:text-primary-400"
-                    >
-                      Play
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+      )}
 
-          {/* Playlists Results */}
-          {results.playlists.length > 0 && (
-            <section>
-              <h2 className="text-2xl font-bold text-white mb-6">Playlists</h2>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
-                {results.playlists.map((playlist) => (
-                  <div
-                    key={playlist._id}
-                    className="card hover:bg-gray-700 transition-colors duration-200"
-                  >
-                    <img
-                      src={playlist.coverArt}
-                      alt={playlist.name}
-                      className="w-full aspect-square object-cover rounded-md mb-4"
-                    />
-                    <h3 className="font-medium text-white">{playlist.name}</h3>
-                    <p className="text-sm text-gray-400">
-                      {playlist.songs.length} songs
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+      {empty && (
+        <div className="rounded-2xl border border-dashed border-white/10 p-12 text-center">
+          <p className="text-sm text-gray-400">
+            Nothing matching <span className="text-white">“{debouncedQuery}”</span>
+          </p>
+        </div>
+      )}
 
-          {/* No Results */}
-          {!loading && query && results.songs.length === 0 && results.playlists.length === 0 && (
-            <div className="text-center text-gray-400">
-              No results found for "{query}"
-            </div>
-          )}
-        </>
+      {!loading && results.songs.length > 0 && (
+        <section>
+          <div className="rule mb-4 flex items-end justify-between">
+            <h2 className="text-lg font-semibold tracking-tight text-white">Tracks</h2>
+            <span className="tabular text-xs text-gray-500">{results.songs.length}</span>
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-white/10">
+            {results.songs.map((song, i) => (
+              <TrackRow
+                key={song._id}
+                song={song}
+                index={i}
+                onPlay={() => playQueue(results.songs, i)}
+                isCurrent={currentSong?._id === song._id}
+                isPlaying={isPlaying && currentSong?._id === song._id}
+                showAtmos
+                coverBase={config.API_URL}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!loading && results.playlists.length > 0 && (
+        <section>
+          <div className="rule mb-4">
+            <h2 className="text-lg font-semibold tracking-tight text-white">Playlists</h2>
+          </div>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            {results.playlists.map((p) => (
+              <Link key={p._id} to={`/playlist/${p._id}`} className="card group">
+                <div className="mb-3 aspect-square overflow-hidden rounded-xl bg-white/5">
+                  <img
+                    src={p.coverArt}
+                    alt=""
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+                  />
+                </div>
+                <h3 className="truncate text-sm font-medium text-white">{p.name}</h3>
+                <p className="tabular mt-0.5 text-xs text-gray-500">
+                  {p.songs?.length || 0} tracks
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!hasQuery && !loading && (
+        <div className="py-16 text-center">
+          <p className="text-sm text-gray-500">
+            Search your library by track, artist, album or genre.
+          </p>
+        </div>
       )}
     </div>
   );
 };
 
-export default Search; 
+export default Search;

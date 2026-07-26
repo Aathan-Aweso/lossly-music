@@ -1,69 +1,33 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { PlayerProvider } from './contexts/PlayerContext';
-import PrivateRoute from './components/PrivateRoute';
 import Navbar from './components/Navbar';
 import Player from './components/Player';
 
 // Pages
 import Home from './pages/Home';
-import Login from './pages/Login';
-import Register from './pages/Register';
 import Search from './pages/Search';
-import Library from './pages/Library';
-import Profile from './pages/Profile';
 import Playlist from './pages/Playlist';
-import CreatePlaylist from './pages/CreatePlaylist';
-import EditPlaylist from './pages/EditPlaylist';
 
+// Accounts are disabled for now: every visitor is signed in as a guest by
+// AuthContext, so there are no auth routes and nothing is behind PrivateRoute.
+// Library, Profile and the playlist editors are write-oriented and stay off
+// until sign-in returns; their page components are kept in the repo.
 function App() {
   return (
     <Router>
       <AuthProvider>
         <PlayerProvider>
-          <div className="min-h-screen bg-gray-900 text-white">
-            <div className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(circle_at_top_right,rgba(59,130,246,0.14),transparent_35%),radial-gradient(circle_at_top_left,rgba(16,185,129,0.14),transparent_35%)]" />
+          <div className="min-h-screen">
             <Navbar />
-            <main className="container mx-auto pb-28">
+            <main className="mx-auto w-full max-w-7xl px-4 pb-40 pt-6 md:px-8">
               <Routes>
                 <Route path="/" element={<Home />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/register" element={<Register />} />
                 <Route path="/search" element={<Search />} />
-                <Route
-                  path="/library"
-                  element={
-                    <PrivateRoute>
-                      <Library />
-                    </PrivateRoute>
-                  }
-                />
-                <Route
-                  path="/profile"
-                  element={
-                    <PrivateRoute>
-                      <Profile />
-                    </PrivateRoute>
-                  }
-                />
                 <Route path="/playlist/:id" element={<Playlist />} />
-                <Route
-                  path="/playlist/create"
-                  element={
-                    <PrivateRoute>
-                      <CreatePlaylist />
-                    </PrivateRoute>
-                  }
-                />
-                <Route
-                  path="/playlist/:id/edit"
-                  element={
-                    <PrivateRoute>
-                      <EditPlaylist />
-                    </PrivateRoute>
-                  }
-                />
+                {/* Old auth paths should not 404 for anyone with a bookmark. */}
+                <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </main>
             <Player />
@@ -74,4 +38,4 @@ function App() {
   );
 }
 
-export default App; 
+export default App;

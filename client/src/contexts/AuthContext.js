@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import axios from 'axios';
-// config's default export is an object, not a URL string. Importing it as a
-// bare name and interpolating it produced "[object Object]/auth/login", so
-// every auth request 404'd. Paths also need the /api prefix the server mounts.
+// config's default export is an object, not a URL string — interpolating it
+// directly produced "[object Object]/auth/login". Paths also need the /api
+// prefix the server mounts under.
 import config from '../config';
 
 const API = `${config.API_URL}/api`;
@@ -23,80 +23,85 @@ export const AuthProvider = ({ children }) => {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    checkAuth();
+    bootstrap();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const checkAuth = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      if (token) {
+  const applySession = (token, userData) => {
+    localStorage.setItem('token', token);
+    axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    setUser(userData);
+  };
+
+  const clearSession = () => {
+    localStorage.removeItem('token');
+    delete axios.defaults.headers.common['Authorization'];
+    setUser(null);
+  };
+
+  // Sign in to the shared read-only guest account. No credentials required;
+  // the server decides what a guest may do.
+  const loginAsGuest = async () => {
+    const { data } = await axios.post(`${API}/auth/guest`);
+    applySession(data.token, data.user);
+    return data.user;
+  };
+
+  // Accounts are switched off for now, so everyone arrives as a guest. An
+  // existing token is still honoured, which keeps real sessions working when
+  // sign-in is switched back on.
+  const bootstrap = async () => {
+    const token = localStorage.getItem('token');
+
+    if (token) {
+      try {
         axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-        const response = await axios.get(`${API}/auth/me`);
-        setUser(response.data);
+        const { data } = await axios.get(`${API}/auth/me`);
+        setUser(data);
+        setLoading(false);
+        return;
+      } catch {
+        // Expired or invalid — fall through to a fresh guest session.
+        clearSession();
       }
-    } catch (error) {
-      console.error('Error checking auth:', error);
-      localStorage.removeItem('token');
-      delete axios.defaults.headers.common['Authorization'];
-      setUser(null);
+    }
+
+    try {
+      await loginAsGuest();
+    } catch (err) {
+      setError('Could not connect to the library.');
+      console.error('guest bootstrap failed:', err);
     } finally {
       setLoading(false);
     }
   };
 
+  // ── retained for when sign-in returns ──────────────────────────────────────
+
   const login = async (email, password) => {
     try {
       setError(null);
-      const response = await axios.post(`${API}/auth/login`, { email, password });
-      const { token, user: userData } = response.data;
-      localStorage.setItem('token', token);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-      setUser(userData);
-    } catch (error) {
-      setError(error.response?.data?.message || 'Login failed');
-      throw error;
+      const { data } = await axios.post(`${API}/auth/login`, { email, password });
+      applySession(data.token, data.user);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Login failed');
+      throw err;
     }
   };
 
   const register = async (username, email, password) => {
     try {
       setError(null);
-      const response = await axios.post(`${API}/auth/register`, {
+      const { data } = await axios.post(`${API}/auth/register`, {
         username,
         email,
-        password
+        password,
       });
-      const { token, user: userData } = response.data;
-      localStorage.setItem('token', token);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-      setUser(userData);
-    } catch (error) {
-      setError(error.response?.data?.message || 'Registration failed');
-      throw error;
+      applySession(data.token, data.user);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Registration failed');
+      throw err;
     }
-  };
-
-  // Start a read-only session against the shared guest account. Requires no
-  // credentials; the server decides what a guest may do.
-  const loginAsGuest = async () => {
-    try {
-      setError(null);
-      const response = await axios.post(`${API}/auth/guest`);
-      const { token, user: userData } = response.data;
-      localStorage.setItem('token', token);
-      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-      setUser(userData);
-    } catch (error) {
-      setError(error.response?.data?.message || 'Could not start guest session');
-      throw error;
-    }
-  };
-
-  const logout = () => {
-    localStorage.removeItem('token');
-    delete axios.defaults.headers.common['Authorization'];
-    setUser(null);
-    setError(null);
   };
 
   const updateProfile = async (data) => {
@@ -104,9 +109,21 @@ export const AuthProvider = ({ children }) => {
       setError(null);
       const response = await axios.put(`${API}/users/profile`, data);
       setUser(response.data);
-    } catch (error) {
-      setError(error.response?.data?.message || 'Failed to update profile');
-      throw error;
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to update profile');
+      throw err;
+    }
+  };
+
+  // Drops the current session and immediately starts a new guest one, so the
+  // app is never left in a signed-out state while accounts are disabled.
+  const logout = async () => {
+    clearSession();
+    setError(null);
+    try {
+      await loginAsGuest();
+    } catch (err) {
+      console.error('could not restart guest session:', err);
     }
   };
 
@@ -114,12 +131,12 @@ export const AuthProvider = ({ children }) => {
     user,
     loading,
     error,
+    isGuest: !!user?.isGuest,
     login,
     loginAsGuest,
-    isGuest: !!user?.isGuest,
     register,
     logout,
-    updateProfile
+    updateProfile,
   };
 
   return (
@@ -129,4 +146,4 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-export default AuthContext; 
+export default AuthContext;

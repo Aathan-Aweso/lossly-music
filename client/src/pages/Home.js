@@ -1,143 +1,175 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { usePlayer } from '../contexts/PlayerContext';
 import { checkDolbyAtmosSupport } from '../utils/audioUtils';
+import TrackRow from '../components/TrackRow';
 import config from '../config';
 
-const API_BASE_URL = config.API_URL;
-
 const Home = () => {
-  const [featuredPlaylists, setFeaturedPlaylists] = useState([]);
-  const [recentSongs, setRecentSongs] = useState([]);
+  const [playlists, setPlaylists] = useState([]);
+  const [songs, setSongs] = useState([]);
   const [hasDolbyAtmos, setHasDolbyAtmos] = useState(false);
-  const { playQueue } = usePlayer();
+  const [loading, setLoading] = useState(true);
+  const { playQueue, currentSong, isPlaying } = usePlayer();
 
   useEffect(() => {
-    const checkSupport = async () => {
-      const supportsDolbyAtmos = await checkDolbyAtmosSupport();
-      setHasDolbyAtmos(supportsDolbyAtmos);
-    };
-    checkSupport();
+    checkDolbyAtmosSupport().then(setHasDolbyAtmos);
   }, []);
 
   useEffect(() => {
-    const fetchData = async () => {
+    (async () => {
       try {
         const [playlistsRes, songsRes] = await Promise.all([
-          axios.get('/api/playlists/public'),
-          axios.get('/api/songs')
+          axios.get('/api/playlists/public').catch(() => ({ data: [] })),
+          axios.get('/api/songs'),
         ]);
-        setFeaturedPlaylists(playlistsRes.data.slice(0, 6));
-        setRecentSongs(songsRes.data.slice(0, 10));
-      } catch (error) {
-        console.error('Error fetching data:', error);
+        setPlaylists(playlistsRes.data.slice(0, 6));
+        setSongs(songsRes.data);
+      } catch (err) {
+        console.error('Error fetching library:', err);
+      } finally {
+        setLoading(false);
       }
-    };
-
-    fetchData();
+    })();
   }, []);
 
-  const formatDuration = (seconds) => {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = Math.floor(seconds % 60);
-    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
-  };
+  // Headline figures for the hero — computed rather than hardcoded so they
+  // stay honest as the library grows.
+  const stats = useMemo(() => {
+    const lossless = songs.filter((s) => ['FLAC', 'WAV'].includes(s.format)).length;
+    const totalSeconds = songs.reduce((sum, s) => sum + (s.duration || 0), 0);
+    const analysed = songs.filter((s) => s.analysis?.bpm).length;
+    const peakRate = songs.reduce((max, s) => Math.max(max, s.bitrate || 0), 0);
+    return {
+      count: songs.length,
+      lossless,
+      analysed,
+      peakRate,
+      hours: Math.round(totalSeconds / 360) / 10,
+    };
+  }, [songs]);
 
   return (
-    <div className="space-y-10 px-3 py-6 md:px-6 lg:px-8">
-      <section className="rounded-2xl border border-gray-700/70 bg-gradient-to-r from-gray-800 to-gray-900 p-8 md:p-10">
-        <h1 className="text-3xl font-bold text-white md:text-5xl">Lossless FLAC streaming, now with room sync</h1>
-        <p className="mt-4 max-w-2xl text-sm text-gray-300 md:text-lg">
-          Stream FLAC without transcoding. Join a room and your playback time is continuously reconciled for tight, shared listening.
+    <div className="space-y-12">
+      {/* ── hero ──────────────────────────────────────────────────────────── */}
+      <section className="animate-rise overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.07] via-white/[0.03] to-transparent p-8 md:p-12">
+        <span className="chip chip-lossless">
+          <span className="h-1.5 w-1.5 rounded-full bg-primary-400" />
+          Bit-perfect
+        </span>
+
+        <h1 className="mt-5 max-w-3xl text-3xl font-semibold leading-[1.1] tracking-tight text-white md:text-5xl">
+          Your library, streamed exactly as it was mastered.
+        </h1>
+        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-gray-400 md:text-base">
+          No transcoding, no loudness normalisation, no re-encoding. Every byte
+          delivered is the byte on disk — verified end to end.
         </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link to="/register" className="rounded-md bg-primary-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-700 md:text-base">
-            Start Listening
-          </Link>
-          <Link to="/search" className="rounded-md border border-gray-600 px-5 py-2.5 text-sm font-medium text-gray-200 transition hover:border-gray-400 hover:text-white md:text-base">
-            Browse Library
-          </Link>
-        </div>
-      </section>
 
-      <section>
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-white md:text-2xl">Featured Playlists</h2>
-          <Link to="/search" className="text-sm text-primary-400 hover:text-primary-300">Explore all</Link>
-        </div>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
-          {featuredPlaylists.map((playlist) => (
-            <Link
-              key={playlist._id}
-              to={`/playlist/${playlist._id}`}
-              className="rounded-xl border border-gray-700 bg-gray-800/70 p-3 transition hover:-translate-y-0.5 hover:border-gray-500 hover:bg-gray-800"
-            >
-              <img
-                src={playlist.coverArt}
-                alt={playlist.name}
-                className="mb-3 aspect-square w-full rounded-lg object-cover"
-              />
-              <h3 className="truncate text-sm font-semibold text-white">{playlist.name}</h3>
-              <p className="text-xs text-gray-400">{playlist.songs.length} songs</p>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <h2 className="mb-4 text-xl font-semibold text-white md:text-2xl">Recent Songs</h2>
-        <div className="overflow-hidden rounded-xl border border-gray-700/80">
-          {recentSongs.map((song, index) => (
-            <div
-              key={song._id}
-              className="flex items-center justify-between gap-3 border-b border-gray-700/70 bg-gray-800/50 px-3 py-2.5 transition last:border-b-0 hover:bg-gray-700/60 md:px-4"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="h-11 w-11 shrink-0 overflow-hidden rounded-md bg-gray-700">
-                  {song.coverArt ? (
-                    <img
-                      src={`${API_BASE_URL}/api/songs/cover/${song.coverArt}`}
-                      alt={song.title}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-primary-500/80 text-[10px] font-bold">
-                      FLAC
-                    </div>
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <h3 className="truncate text-sm font-medium text-white">{song.title}</h3>
-                  <p className="truncate text-xs text-gray-300">{song.artist}</p>
-                </div>
-              </div>
-
-              <div className="hidden items-center gap-2 md:flex">
-                {song.format === 'FLAC' && (
-                  <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] text-emerald-300">
-                    Lossless
-                  </span>
-                )}
-                {song.hasDolbyAtmos && hasDolbyAtmos && (
-                  <span className="rounded-full bg-blue-500/20 px-2 py-0.5 text-[11px] text-blue-300">
-                    Dolby Atmos
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-gray-400">{formatDuration(song.duration)}</span>
-                <button
-                  onClick={() => playQueue(recentSongs, index)}
-                  className="rounded-md bg-primary-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-primary-700"
-                >
-                  Play
-                </button>
-              </div>
+        <dl className="mt-8 grid max-w-2xl grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4">
+          {[
+            { label: 'Tracks', value: stats.count || '—' },
+            { label: 'Lossless', value: stats.lossless || '—' },
+            { label: 'Hours', value: stats.hours ? `${stats.hours}` : '—' },
+            { label: 'Peak rate', value: stats.peakRate ? `${stats.peakRate}k` : '—' },
+          ].map((s) => (
+            <div key={s.label}>
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.15em] text-gray-500">
+                {s.label}
+              </dt>
+              <dd className="tabular mt-1 text-2xl font-semibold text-white">{s.value}</dd>
             </div>
           ))}
+        </dl>
+
+        {songs.length > 0 && (
+          <div className="mt-8 flex flex-wrap gap-3">
+            <button onClick={() => playQueue(songs, 0)} className="btn btn-primary">
+              Play library
+            </button>
+            <button
+              onClick={() => playQueue(songs, Math.floor(Math.random() * songs.length))}
+              className="btn btn-ghost"
+            >
+              Shuffle
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* ── playlists ─────────────────────────────────────────────────────── */}
+      {playlists.length > 0 && (
+        <section>
+          <div className="rule mb-5 flex items-end justify-between">
+            <h2 className="text-lg font-semibold tracking-tight text-white">Playlists</h2>
+          </div>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            {playlists.map((p) => (
+              <Link key={p._id} to={`/playlist/${p._id}`} className="card group">
+                <div className="mb-3 aspect-square overflow-hidden rounded-xl bg-white/5">
+                  <img
+                    src={p.coverArt}
+                    alt=""
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+                  />
+                </div>
+                <h3 className="truncate text-sm font-medium text-white">{p.name}</h3>
+                <p className="tabular mt-0.5 text-xs text-gray-500">
+                  {p.songs?.length || 0} tracks
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ── tracks ────────────────────────────────────────────────────────── */}
+      <section>
+        <div className="rule mb-4 flex items-end justify-between">
+          <h2 className="text-lg font-semibold tracking-tight text-white">All tracks</h2>
+          {stats.analysed > 0 && (
+            <span className="tabular text-xs text-gray-500">
+              {stats.analysed}/{stats.count} analysed for blending
+            </span>
+          )}
         </div>
+
+        {loading ? (
+          <div className="space-y-2">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="h-16 animate-pulse rounded-xl bg-white/[0.03]" />
+            ))}
+          </div>
+        ) : songs.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-white/10 p-12 text-center">
+            <p className="text-sm font-medium text-gray-300">No tracks yet</p>
+            <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-gray-500">
+              Drop files into the <code className="text-gray-400">songs/</code> folder
+              on the server, then run{' '}
+              <code className="text-gray-400">
+                docker compose exec app npm run import -- /import
+              </code>
+              .
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-2xl border border-white/10">
+            {songs.map((song, i) => (
+              <TrackRow
+                key={song._id}
+                song={song}
+                index={i}
+                onPlay={() => playQueue(songs, i)}
+                isCurrent={currentSong?._id === song._id}
+                isPlaying={isPlaying && currentSong?._id === song._id}
+                showAtmos={hasDolbyAtmos}
+                coverBase={config.API_URL}
+              />
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
