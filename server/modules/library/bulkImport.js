@@ -76,6 +76,13 @@ function guessFromFilename(filename) {
 
 async function run() {
   const inputDir = process.argv[2] || path.join(process.cwd(), 'songs');
+
+  if (!fs.existsSync(inputDir)) {
+    console.error(`No such directory: ${inputDir}`);
+    console.error('Inside the container the drop folder is mounted at /import, so run:');
+    console.error('  docker compose exec app npm run import -- /import');
+    process.exit(1);
+  }
   const destSongs = path.join(UPLOAD_DIR, SONGS_DIR_NAME);
   const destCovers = path.join(UPLOAD_DIR, COVERS_DIR_NAME);
   fs.mkdirSync(destSongs, { recursive: true });
@@ -87,6 +94,14 @@ async function run() {
   const admin = await getImportUser();
   const files = findAudioFiles(inputDir);
   console.log(`Found ${files.length} audio files in ${inputDir}`);
+
+  if (files.length === 0) {
+    const present = fs.readdirSync(inputDir).slice(0, 10);
+    console.warn(`\nNothing to import. ${inputDir} contains: ${present.join(', ') || '(empty)'}`);
+    console.warn(`Recognised extensions: ${[...AUDIO_EXTS].join(', ')}`);
+    console.warn('If this looks empty but your files are on the host, the ./songs');
+    console.warn('volume mount is not reaching the container — check docker-compose.yml.');
+  }
 
   let imported = 0;
   let skipped = 0;
