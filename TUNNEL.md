@@ -39,9 +39,27 @@ them. (Rotating `JWT_SECRET` logs everyone out and invalidates active streams.)
 
 ## 4. Create the Cloudflare Tunnel
 
-First, add `aathan.in` to Cloudflare if it isn't already there (dashboard →
-**Add a site**, then point your registrar at the nameservers they give you).
-This part is free and does not involve Zero Trust.
+Your domain needs to be on Cloudflare first. Check whether it already is:
+
+```bash
+dig +short NS aathan.in
+```
+
+- **Returns `...ns.cloudflare.com`** → already on Cloudflare. Skip ahead to
+  Option A below.
+- **Returns your registrar's nameservers, or nothing** → add it: in the
+  dashboard, open the **Domains** (older dashboards: **Websites**) section and
+  use **Add a domain** / **Add a site**, then change the nameservers at your
+  registrar to the two Cloudflare gives you. Propagation is usually under an
+  hour. This is free and is *not* Zero Trust.
+
+If you registered the domain through Cloudflare Registrar, it is already on
+Cloudflare and there is nothing to add.
+
+> Cloudflare moves this button around between dashboard redesigns. Rather than
+> hunting for it, just run `cloudflared tunnel login` (Option A) — the browser
+> page it opens lists every domain on your account. If `aathan.in` is there,
+> this step was already done.
 
 Then pick one of the two ways to create the tunnel. **They produce the same
 result** — a tunnel serving `music.aathan.in` over HTTPS, at no cost.
