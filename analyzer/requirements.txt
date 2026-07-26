@@ -1,0 +1,22 @@
+# Pinned deliberately. madmom's last release predates Python 3.10 and NumPy
+# 1.24, so this stack is frozen at versions it can actually build against —
+# which is exactly why the analyzer is its own container rather than sharing
+# the Node image.
+
+# madmom uses np.float (removed in NumPy 1.24) and imports
+# collections.MutableSequence (removed in Python 3.10), hence the pins here
+# and python:3.9 in the Dockerfile.
+numpy==1.23.5
+scipy==1.10.1
+Cython==0.29.36
+
+# Best-in-class beat and downbeat tracking. If this fails to build, the
+# analyzer still runs — analyze.py falls back to onset-fitted beat tracking and
+# records downbeatSource="inferred".
+madmom==0.16.1
+
+librosa==0.10.1
+soundfile==0.12.1
+audioread==3.0.1
+pyloudnorm==0.1.1
+pymongo==4.6.3

@@ -56,6 +56,24 @@ services:
       retries: 3
       start_period: 40s
 
+  # Beat/tempo/key analysis for blended transitions. Its scientific-Python
+  # stack is pinned to versions madmom can build against, so it stays in its
+  # own image rather than bloating the Node one.
+  analyzer:
+    build: ./analyzer
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/lossly-music
+      SONGS_DIR: /data/uploads/songs
+      ANALYZER_PHRASE_BEATS: ${ANALYZER_PHRASE_BEATS:-32}
+      ANALYZER_POLL_SECONDS: ${ANALYZER_POLL_SECONDS:-20}
+    volumes:
+      # Read-only: the analyzer reads audio and writes only to MongoDB.
+      - ./data/uploads:/data/uploads:ro
+
   # ── Tunnel, option A: locally-managed (no Zero Trust onboarding, no card) ────
   # Created with the cloudflared CLI. Credentials are mounted from ./cloudflared.
   #   docker compose --profile cli up -d --build

@@ -52,6 +52,28 @@ const songSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  // Written by the Python analyzer sidecar, read by the player to beat-match
+  // transitions. Absent until the track has been analysed.
+  analysis: {
+    version: Number,          // bumped when field meanings change; triggers re-analysis
+    bpm: Number,
+    duration: Number,
+    beatGrid: [Number],       // beat onsets, seconds
+    downbeats: [Number],      // bar starts, seconds — what phrases align to
+    downbeatSource: String,   // 'madmom' (tracked) | 'inferred' (weaker)
+    phraseBeats: Number,      // beats per phrase used when picking cues
+    key: String,              // e.g. 'Am'
+    scale: String,            // 'major' | 'minor'
+    camelot: String,          // e.g. '8A' — adjacent codes mix harmonically
+    keyConfidence: Number,
+    lufs: Number,             // integrated loudness, for gain-matching decks
+    introEnd: Number,         // earliest sensible mix-in point, seconds
+    outroStart: Number,       // latest sensible mix-out point, seconds
+    analyzedAt: Date,
+    attempts: Number,
+    claimedAt: Date,          // set while a worker holds the track
+    error: String,
+  },
   addedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',

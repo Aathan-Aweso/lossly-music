@@ -50,6 +50,7 @@ app.use('/api/songs',     require('./modules/songs/routes'));
 app.use('/api/playback',  require('./modules/playback/routes'));
 app.use('/api/users',     require('./modules/users/routes'));
 app.use('/api/playlists', require('./modules/playlists/routes'));
+app.use('/api/mix',       require('./modules/mix/routes'));
 
 if (NODE_ENV === 'production') {
   app.use(express.static(path.join(__dirname, '../client/build')));
