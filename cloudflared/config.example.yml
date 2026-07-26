@@ -1,0 +1,28 @@
+# Locally-managed Cloudflare Tunnel config.
+#
+# Copy to config.yml and fill in your tunnel's UUID:
+#   cp cloudflared/config.example.yml cloudflared/config.yml
+#
+# Both values come from `cloudflared tunnel create lossly`, which prints the
+# UUID and writes <UUID>.json into ~/.cloudflared/. Copy that json file into
+# this folder alongside config.yml.
+
+tunnel: PASTE-YOUR-TUNNEL-UUID-HERE
+
+# Path *inside the container*. The ./cloudflared folder is mounted at
+# /etc/cloudflared, so the file just needs to sit next to this config.
+credentials-file: /etc/cloudflared/PASTE-YOUR-TUNNEL-UUID-HERE.json
+
+ingress:
+  - hostname: music.aathan.in
+    # "app" is the container name on the compose network. Not localhost —
+    # that would refer to the cloudflared container itself.
+    service: http://app:5001
+    originRequest:
+      # Lossless tracks are large and played in long byte-range reads; the
+      # default 30s origin timeout can cut off a slow first chunk.
+      connectTimeout: 30s
+      noTLSVerify: false
+
+  # Required catch-all: anything not matched above gets a 404.
+  - service: http_status:404

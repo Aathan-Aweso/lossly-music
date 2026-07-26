@@ -8,3 +8,6 @@ client/build
 .env
 .env.bak
 data/
+cloudflared/config.yml
+cloudflared/*.json
+cloudflared/cert.pem

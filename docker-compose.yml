@@ -56,13 +56,28 @@ services:
       retries: 3
       start_period: 40s
 
-  cloudflared:
+  # ── Tunnel, option A: locally-managed (no Zero Trust onboarding, no card) ────
+  # Created with the cloudflared CLI. Credentials are mounted from ./cloudflared.
+  #   docker compose --profile cli up -d --build
+  cloudflared-cli:
+    profiles: ["cli"]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    volumes:
+      - ./cloudflared:/etc/cloudflared:ro
+    depends_on:
+      - app
+
+  # ── Tunnel, option B: dashboard-managed (requires Zero Trust signup) ─────────
+  #   docker compose --profile token up -d --build
+  cloudflared-token:
+    profiles: ["token"]
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
     command: tunnel --no-autoupdate run
     environment:
-      # From the Cloudflare Zero Trust dashboard when you create the tunnel.
-      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?create a tunnel and put its token in .env}
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?put the tunnel token in .env, or use --profile cli instead}
     depends_on:
       - app
 

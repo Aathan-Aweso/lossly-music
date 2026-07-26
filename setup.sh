@@ -48,6 +48,8 @@ mkdir -p data/uploads/songs data/uploads/covers songs
 echo "✅ Secrets generated and written to .env (permissions 600)."
 echo
 [ -n "$CLIENT_URL" ]   || echo "➡️  Still to fill in .env: CLIENT_URL (your https:// hostname)"
-[ -n "$TUNNEL_TOKEN" ] || echo "➡️  Still to fill in .env: TUNNEL_TOKEN (from the Cloudflare dashboard)"
+[ -n "$TUNNEL_TOKEN" ] || echo "ℹ️  TUNNEL_TOKEN is only needed for the dashboard tunnel (--profile token)."
 echo
-echo "Then run:  docker compose up -d --build"
+echo "Then create the tunnel (see TUNNEL.md step 4) and run:"
+echo "  docker compose --profile cli up -d --build     # CLI tunnel, no Zero Trust"
+echo "  docker compose --profile token up -d --build   # dashboard tunnel token"
