@@ -5,16 +5,32 @@ import { useAuth } from '../contexts/AuthContext';
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const { login, error } = useAuth();
+  const { login, loginAsGuest, error } = useAuth();
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setBusy(true);
     try {
       await login(email, password);
       navigate('/');
     } catch (error) {
       console.error('Login failed:', error);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGuest = async () => {
+    setBusy(true);
+    try {
+      await loginAsGuest();
+      navigate('/');
+    } catch (error) {
+      console.error('Guest sign-in failed:', error);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -73,11 +89,31 @@ const Login = () => {
           </div>
 
           <div>
-            <button type="submit" className="btn btn-primary w-full">
-              Sign in
+            <button type="submit" className="btn btn-primary w-full" disabled={busy}>
+              {busy ? 'Signing in…' : 'Sign in'}
             </button>
           </div>
         </form>
+
+        <div className="flex items-center gap-3">
+          <div className="h-px flex-1 bg-gray-700" />
+          <span className="text-xs uppercase tracking-wide text-gray-500">or</span>
+          <div className="h-px flex-1 bg-gray-700" />
+        </div>
+
+        <div>
+          <button
+            type="button"
+            onClick={handleGuest}
+            disabled={busy}
+            className="w-full rounded-md border border-gray-600 px-4 py-2 font-medium text-gray-200 transition hover:border-gray-400 hover:text-white disabled:opacity-50"
+          >
+            Listen as guest
+          </button>
+          <p className="mt-2 text-center text-xs text-gray-500">
+            Browse and play everything. Creating playlists needs an account.
+          </p>
+        </div>
       </div>
     </div>
   );

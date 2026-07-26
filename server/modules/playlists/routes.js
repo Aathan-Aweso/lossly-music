@@ -1,9 +1,9 @@
 const router = require('express').Router();
-const { auth } = require('../auth/middleware');
+const { auth, requireFullAccount } = require('../auth/middleware');
 const Playlist = require('../../models/Playlist');
 const Song = require('../../models/Song');
 
-router.post('/', auth, async (req, res) => {
+router.post('/', auth, requireFullAccount, async (req, res) => {
   try {
     const { name, description, isPublic } = req.body;
     if (!name?.trim()) return res.status(400).json({ message: 'Name is required.' });
@@ -75,7 +75,7 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-router.post('/:id/songs', auth, async (req, res) => {
+router.post('/:id/songs', auth, requireFullAccount, async (req, res) => {
   try {
     const playlist = await Playlist.findById(req.params.id);
     if (!playlist) return res.status(404).json({ message: 'Playlist not found.' });
@@ -92,7 +92,7 @@ router.post('/:id/songs', auth, async (req, res) => {
   }
 });
 
-router.delete('/:id/songs/:songId', auth, async (req, res) => {
+router.delete('/:id/songs/:songId', auth, requireFullAccount, async (req, res) => {
   try {
     const playlist = await Playlist.findById(req.params.id);
     if (!playlist) return res.status(404).json({ message: 'Playlist not found.' });
@@ -105,7 +105,7 @@ router.delete('/:id/songs/:songId', auth, async (req, res) => {
   }
 });
 
-router.put('/:id', auth, async (req, res) => {
+router.put('/:id', auth, requireFullAccount, async (req, res) => {
   try {
     const playlist = await Playlist.findById(req.params.id);
     if (!playlist) return res.status(404).json({ message: 'Playlist not found.' });
@@ -121,7 +121,7 @@ router.put('/:id', auth, async (req, res) => {
   }
 });
 
-router.delete('/:id', auth, async (req, res) => {
+router.delete('/:id', auth, requireFullAccount, async (req, res) => {
   try {
     const playlist = await Playlist.findById(req.params.id);
     if (!playlist) return res.status(404).json({ message: 'Playlist not found.' });

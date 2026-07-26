@@ -5,7 +5,7 @@ const multer = require('multer');
 
 const Song = require('../../models/Song');
 const User = require('../../models/User');
-const { auth } = require('../auth/middleware');
+const { auth, requireFullAccount } = require('../auth/middleware');
 const {
   ensureDirs,
   songsDir,
@@ -54,7 +54,7 @@ const upload = multer({
 });
 
 // POST /api/songs/upload — add a track to the library.
-router.post('/upload', auth, (req, res) => {
+router.post('/upload', auth, requireFullAccount, (req, res) => {
   upload.single('audioFile')(req, res, async (err) => {
     if (err) {
       const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
@@ -170,7 +170,7 @@ router.post('/:id/played', auth, async (req, res) => {
 });
 
 // POST /api/songs/:id/like — toggle the track in the caller's favourites.
-router.post('/:id/like', auth, async (req, res) => {
+router.post('/:id/like', auth, requireFullAccount, async (req, res) => {
   try {
     const song = await Song.findById(req.params.id);
     if (!song) return res.status(404).json({ message: 'Song not found.' });
@@ -192,7 +192,7 @@ router.post('/:id/like', auth, async (req, res) => {
 });
 
 // DELETE /api/songs/:id — only the uploader may remove a track.
-router.delete('/:id', auth, async (req, res) => {
+router.delete('/:id', auth, requireFullAccount, async (req, res) => {
   try {
     const song = await Song.findById(req.params.id);
     if (!song) return res.status(404).json({ message: 'Song not found.' });

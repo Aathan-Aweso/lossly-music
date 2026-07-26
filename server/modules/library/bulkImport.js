@@ -23,7 +23,9 @@ async function getImportUser() {
     return named;
   }
 
-  const first = await User.findOne().sort({ createdAt: 1 });
+  // Skip the shared guest account — it cannot manage tracks, so attributing
+  // imports to it would leave them undeletable from the UI.
+  const first = await User.findOne({ isGuest: { $ne: true } }).sort({ createdAt: 1 });
   if (first) return first;
 
   console.log('No accounts yet — importing as "admin". Register in the web UI,');

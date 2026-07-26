@@ -30,4 +30,16 @@ const optionalAuth = async (req, res, next) => {
   next();
 };
 
-module.exports = { auth, optionalAuth };
+// Guests share one account, so any write they made would be visible to — and
+// destroyable by — every other visitor. Mount this after `auth` on every route
+// that creates, changes or deletes something.
+const requireFullAccount = (req, res, next) => {
+  if (req.user?.isGuest) {
+    return res.status(403).json({
+      message: 'Guests can listen but not make changes. Create an account to do that.',
+    });
+  }
+  next();
+};
+
+module.exports = { auth, optionalAuth, requireFullAccount };

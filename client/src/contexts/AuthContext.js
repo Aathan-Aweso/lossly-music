@@ -1,6 +1,11 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import axios from 'axios';
-import API_BASE_URL from '../config';
+// config's default export is an object, not a URL string. Importing it as a
+// bare name and interpolating it produced "[object Object]/auth/login", so
+// every auth request 404'd. Paths also need the /api prefix the server mounts.
+import config from '../config';
+
+const API = `${config.API_URL}/api`;
 
 const AuthContext = createContext();
 
@@ -26,7 +31,7 @@ export const AuthProvider = ({ children }) => {
       const token = localStorage.getItem('token');
       if (token) {
         axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-        const response = await axios.get(`${API_BASE_URL}/auth/me`);
+        const response = await axios.get(`${API}/auth/me`);
         setUser(response.data);
       }
     } catch (error) {
@@ -42,7 +47,7 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       setError(null);
-      const response = await axios.post(`${API_BASE_URL}/auth/login`, { email, password });
+      const response = await axios.post(`${API}/auth/login`, { email, password });
       const { token, user: userData } = response.data;
       localStorage.setItem('token', token);
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
@@ -56,7 +61,7 @@ export const AuthProvider = ({ children }) => {
   const register = async (username, email, password) => {
     try {
       setError(null);
-      const response = await axios.post(`${API_BASE_URL}/auth/register`, {
+      const response = await axios.post(`${API}/auth/register`, {
         username,
         email,
         password
@@ -71,6 +76,22 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Start a read-only session against the shared guest account. Requires no
+  // credentials; the server decides what a guest may do.
+  const loginAsGuest = async () => {
+    try {
+      setError(null);
+      const response = await axios.post(`${API}/auth/guest`);
+      const { token, user: userData } = response.data;
+      localStorage.setItem('token', token);
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+      setUser(userData);
+    } catch (error) {
+      setError(error.response?.data?.message || 'Could not start guest session');
+      throw error;
+    }
+  };
+
   const logout = () => {
     localStorage.removeItem('token');
     delete axios.defaults.headers.common['Authorization'];
@@ -81,7 +102,7 @@ export const AuthProvider = ({ children }) => {
   const updateProfile = async (data) => {
     try {
       setError(null);
-      const response = await axios.put(`${API_BASE_URL}/users/profile`, data);
+      const response = await axios.put(`${API}/users/profile`, data);
       setUser(response.data);
     } catch (error) {
       setError(error.response?.data?.message || 'Failed to update profile');
@@ -94,6 +115,8 @@ export const AuthProvider = ({ children }) => {
     loading,
     error,
     login,
+    loginAsGuest,
+    isGuest: !!user?.isGuest,
     register,
     logout,
     updateProfile

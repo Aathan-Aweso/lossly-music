@@ -10,7 +10,7 @@ function issueToken(userId) {
 }
 
 function userPublic(u) {
-  return { id: u._id, username: u.username, email: u.email };
+  return { id: u._id, _id: u._id, username: u.username, email: u.email, isGuest: !!u.isGuest };
 }
 
 router.post('/register',
@@ -37,8 +37,13 @@ router.post('/register',
   }
 );
 
+// normalizeEmail must match /register exactly. Without it, registering as
+// "Aathan@Gmail.com" stored "aathan@gmail.com" while login queried the raw
+// string, so the lookup missed and a correct password returned
+// "Invalid credentials". (The schema's lowercase:true applies to writes, not
+// to query values, so it does not cover this.)
 router.post('/login',
-  [body('email').isEmail(), body('password').exists()],
+  [body('email').isEmail().normalizeEmail(), body('password').exists()],
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
@@ -56,6 +61,29 @@ router.post('/login',
     }
   }
 );
+
+// Sign in as the shared read-only guest. Lets anyone with the URL browse and
+// play the library without an account. Guests cannot upload, delete or edit —
+// see requireFullAccount, which the mutating routes enforce.
+router.post('/guest', async (req, res) => {
+  try {
+    let guest = await User.findOne({ isGuest: true });
+    if (!guest) {
+      guest = await User.create({
+        username: 'guest',
+        email: 'guest@lossly.local',
+        // Random and never surfaced: the account is only reachable via this
+        // route, so there is no password for anyone to guess or reuse.
+        password: require('crypto').randomBytes(32).toString('hex'),
+        isGuest: true,
+      });
+    }
+    res.json({ token: issueToken(guest._id), user: userPublic(guest) });
+  } catch (err) {
+    console.error('guest login error', err);
+    res.status(500).json({ message: 'Could not start guest session.' });
+  }
+});
 
 router.get('/me', auth, async (req, res) => {
   try {

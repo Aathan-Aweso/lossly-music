@@ -25,6 +25,12 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: 'default-avatar.png'
   },
+  // Shared read-only account backing "listen as guest". Guests can browse and
+  // stream but are blocked from every mutating route by requireFullAccount.
+  isGuest: {
+    type: Boolean,
+    default: false
+  },
   playlists: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Playlist'

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
 const Navbar = () => {
-  const { user, logout } = useAuth();
+  const { user, logout, isGuest } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -36,17 +36,29 @@ const Navbar = () => {
                 <Link to="/library" className="text-gray-300 transition hover:text-white">
                   Library
                 </Link>
-                <Link to="/playlist/create" className="text-gray-300 transition hover:text-white">
-                  New Playlist
-                </Link>
-                <Link to="/profile" className="text-gray-300 transition hover:text-white">
-                  {user.username}
-                </Link>
+
+                {/* Guests share one account, so every write is blocked server-side.
+                    Hide the controls rather than let them click into a 403. */}
+                {isGuest ? (
+                  <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-300">
+                    Guest
+                  </span>
+                ) : (
+                  <>
+                    <Link to="/playlist/create" className="text-gray-300 transition hover:text-white">
+                      New Playlist
+                    </Link>
+                    <Link to="/profile" className="text-gray-300 transition hover:text-white">
+                      {user.username}
+                    </Link>
+                  </>
+                )}
+
                 <button
                   onClick={handleLogout}
                   className="rounded-md border border-gray-600 px-3 py-1.5 text-gray-200 transition hover:border-gray-400 hover:text-white"
                 >
-                  Logout
+                  {isGuest ? 'Exit guest' : 'Logout'}
                 </button>
               </>
             ) : (
