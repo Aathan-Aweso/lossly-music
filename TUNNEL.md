@@ -39,42 +39,76 @@ them. (Rotating `JWT_SECRET` logs everyone out and invalidates active streams.)
 
 ## 4. Create the Cloudflare Tunnel
 
-1. Add your domain to Cloudflare (dashboard → **Add a site**, follow the
-   nameserver steps) if it isn't already there.
-2. Go to **Zero Trust** → **Networks** → **Tunnels** → **Create a tunnel**.
-3. Choose **Cloudflared**, name it `lossly`, and **copy the token** it shows.
-4. Add a **Public Hostname**:
-   - **Subdomain:** `music` (giving you `music.aathan.in`)
-   - **Domain:** `aathan.in`
-   - **Service Type:** `HTTP`
-   - **URL:** `app:5001`
+First, add `aathan.in` to Cloudflare if it isn't already there (dashboard →
+**Add a site**, then point your registrar at the nameservers they give you).
+This part is free and does not involve Zero Trust.
 
-   `app:5001` is the container name on the internal Docker network — not
-   `localhost`, because cloudflared runs in its own container.
+Then pick one of the two ways to create the tunnel. **They produce the same
+result** — a tunnel serving `music.aathan.in` over HTTPS, at no cost.
 
-## 5. Fill in the last two values
+### Option A — CLI (recommended: no Zero Trust signup, no card)
 
-Edit `.env`:
-
-```
-CLIENT_URL=https://music.aathan.in
-TUNNEL_TOKEN=<the token you copied>
-```
-
-`CLIENT_URL` must match your public URL **exactly** — `https` not `http`, and
-no trailing slash. A mismatch here is the most common cause of the player
-loading but every API call failing with a CORS error.
-
-## 6. Start it
+Cloudflare asks for a payment method when you activate Zero Trust, even on its
+free tier. Creating the tunnel from the CLI skips that flow entirely.
 
 ```bash
-docker compose up -d --build
+# Install cloudflared:
+#   macOS:  brew install cloudflared
+#   Linux:  see https://pkg.cloudflare.com  (or use the .deb/.rpm release)
+
+cloudflared tunnel login          # opens a browser; pick aathan.in
+cloudflared tunnel create lossly  # prints a UUID and writes <UUID>.json
+cloudflared tunnel route dns lossly music.aathan.in
 ```
+
+Copy the credentials into the repo so the container can read them:
+
+```bash
+cp ~/.cloudflared/<UUID>.json cloudflared/
+cp cloudflared/config.example.yml cloudflared/config.yml
+```
+
+Edit `cloudflared/config.yml` and replace both `PASTE-YOUR-TUNNEL-UUID-HERE`
+placeholders with your UUID. Then start with the `cli` profile:
+
+```bash
+docker compose --profile cli up -d --build
+```
+
+> `cloudflared/config.yml`, `*.json` and `cert.pem` are gitignored — those are
+> credentials for your domain. Never commit them.
+
+### Option B — Dashboard (needs Zero Trust activation)
+
+If you'd rather click through a UI and don't mind putting a card on file:
+
+1. **Zero Trust** → **Networks** → **Tunnels** → **Create a tunnel**.
+2. Choose **Cloudflared**, name it `lossly`, **copy the token**.
+3. Add a **Public Hostname**: subdomain `music`, domain `aathan.in`,
+   type `HTTP`, URL `app:5001`.
+4. Put the token in `.env` as `TUNNEL_TOKEN=...`, then:
+
+```bash
+docker compose --profile token up -d --build
+```
+
+In both options the origin is `app:5001` — the container name on the internal
+Docker network, **not** `localhost`, which from inside the cloudflared
+container would refer to cloudflared itself.
+
+## 5. Check CLIENT_URL
+
+`setup.sh` already wrote `CLIENT_URL=https://music.aathan.in` into `.env`. It
+must match your public URL **exactly** — `https` not `http`, no trailing slash.
+A mismatch is the most common cause of the player loading while every API call
+fails with a CORS error.
+
+## 6. Verify it's up
 
 First build takes a few minutes (it compiles the React client). Then:
 
 ```bash
-docker compose ps       # all three services should be healthy
+docker compose ps       # mongo, app and the tunnel should all be up
 docker compose logs -f  # watch for problems
 ```
 
@@ -121,9 +155,9 @@ folder and you've backed up everything.
 ```bash
 docker compose logs -f app        # tail the server log
 docker compose restart app        # restart after a config change
-docker compose down               # stop everything (library is kept)
-docker compose up -d --build      # apply code changes
-git pull && docker compose up -d --build   # update
+docker compose --profile cli down # stop everything (library is kept)
+docker compose --profile cli up -d --build          # apply code changes
+git pull && docker compose --profile cli up -d --build  # update
 ```
 
 Everything is `restart: unless-stopped`, so the stack comes back on its own
@@ -156,7 +190,7 @@ docker compose exec -T mongo mongorestore --archive < backup.archive
 
 **Player loads but nothing plays, console shows CORS errors**
 `CLIENT_URL` in `.env` doesn't exactly match the URL in your address bar.
-Fix it, then `docker compose up -d`.
+Fix it, then `docker compose --profile cli up -d`.
 
 **"Refusing to start: JWT_SECRET must be set"**
 You skipped `./setup.sh`, or `.env` isn't in the same folder as
