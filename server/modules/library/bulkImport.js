@@ -13,17 +13,41 @@ const { MONGODB_URI, UPLOAD_DIR, SONGS_DIR_NAME, COVERS_DIR_NAME } = require('..
 
 const AUDIO_EXTS = new Set(['.flac', '.wav', '.mp3', '.m4a']);
 
-async function getOrCreateAdmin() {
-  let user = await User.findOne({ username: 'admin' });
-  if (!user) {
-    user = await User.create({
-      username: 'admin',
-      email: 'admin@lossly.local',
-      password: `admin_${Math.random().toString(36).slice(2)}`,
-    });
-    console.log('Created admin user');
+// Attribute imports to a real account so the owner can manage the tracks from
+// the UI (delete is owner-only). Prefers $IMPORT_USER, then the first account
+// registered, and only falls back to a synthetic admin on an empty database.
+async function getImportUser() {
+  if (process.env.IMPORT_USER) {
+    const named = await User.findOne({ username: process.env.IMPORT_USER });
+    if (!named) throw new Error(`IMPORT_USER "${process.env.IMPORT_USER}" not found.`);
+    return named;
   }
-  return user;
+
+  const first = await User.findOne().sort({ createdAt: 1 });
+  if (first) return first;
+
+  console.log('No accounts yet — importing as "admin". Register in the web UI,');
+  console.log('then re-run with IMPORT_USER=<your-username> to reattribute.');
+  return User.create({
+    username: 'admin',
+    email: 'admin@lossly.local',
+    password: `admin_${Math.random().toString(36).slice(2)}`,
+  });
+}
+
+// Music libraries are almost always nested (Artist/Album/track.flac), so walk
+// the tree rather than only reading the top level.
+function findAudioFiles(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...findAudioFiles(full));
+    } else if (AUDIO_EXTS.has(path.extname(entry.name).toLowerCase())) {
+      out.push(full);
+    }
+  }
+  return out;
 }
 
 async function extractMeta(filePath) {
@@ -58,16 +82,18 @@ async function run() {
   await mongoose.connect(MONGODB_URI);
   console.log('Connected to MongoDB');
 
-  const admin = await getOrCreateAdmin();
-  const files = fs.readdirSync(inputDir).filter(f => AUDIO_EXTS.has(path.extname(f).toLowerCase()));
+  const admin = await getImportUser();
+  const files = findAudioFiles(inputDir);
   console.log(`Found ${files.length} audio files in ${inputDir}`);
 
   let imported = 0;
   let skipped = 0;
 
-  for (const file of files) {
-    const srcPath = path.join(inputDir, file);
-    const destName = `${Date.now()}_${file}`;
+  for (const srcPath of files) {
+    const file = path.basename(srcPath);
+    // Prefix keeps names unique; strip characters that are awkward in a URL.
+    const safeName = file.replace(/[^\w.\-]+/g, '_');
+    const destName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${safeName}`;
     const destPath = path.join(destSongs, destName);
 
     const meta = await extractMeta(srcPath);
@@ -98,7 +124,9 @@ async function run() {
       coverArt = coverName;
     }
 
-    const hasDolbyAtmos = (meta?.format?.channels >= 6) &&
+    // music-metadata exposes this as numberOfChannels; the old `channels` key
+    // was always undefined, so this never once evaluated true.
+    const hasDolbyAtmos = (meta?.format?.numberOfChannels || 0) >= 6 &&
       ['FLAC', 'WAV'].includes(meta?.format?.container?.toUpperCase());
 
     await Song.create({

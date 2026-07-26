@@ -38,6 +38,12 @@ app.use(rateLimit({
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 
+// Liveness probe for the hosting platform. Deliberately does no database work
+// so a Mongo blip doesn't cause the platform to restart a healthy process.
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', uptime: process.uptime() });
+});
+
 // Routes
 app.use('/api/auth',      require('./modules/auth/routes'));
 app.use('/api/songs',     require('./modules/songs/routes'));

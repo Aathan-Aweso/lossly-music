@@ -1,0 +1,9 @@
+node_modules
+client/node_modules
+client/build
+uploads
+songs
+.git
+.env
+*.db
+.DS_Store

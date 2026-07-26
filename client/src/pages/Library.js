@@ -13,7 +13,7 @@ const Library = () => {
     const fetchLibrary = async () => {
       try {
         const [playlistsRes, likedSongsRes] = await Promise.all([
-          axios.get('/api/playlists/user'),
+          axios.get('/api/playlists/my-playlists'),
           axios.get('/api/songs/liked')
         ]);
         setPlaylists(playlistsRes.data);

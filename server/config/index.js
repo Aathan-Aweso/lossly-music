@@ -1,7 +1,33 @@
 require('dotenv').config();
 const path = require('path');
 
+const PLACEHOLDER_SECRETS = new Set([
+  'change-me-in-production',
+  'your-secret-key',
+  'your-secret-key-here',
+]);
+
+// JWT_SECRET signs both login sessions and stream tokens. Booting production
+// with the shipped default would let anyone mint tokens for the whole library,
+// so fail loudly at startup rather than serving traffic insecurely.
+function assertProductionSecrets() {
+  if ((process.env.NODE_ENV || 'development') !== 'production') return;
+
+  const missing = ['JWT_SECRET', 'SESSION_SECRET'].filter(
+    (name) => !process.env[name] || PLACEHOLDER_SECRETS.has(process.env[name])
+  );
+
+  if (missing.length) {
+    throw new Error(
+      `Refusing to start: ${missing.join(' and ')} must be set to a real value in production. ` +
+      `Generate one with: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
+    );
+  }
+}
+
 module.exports = {
+  assertProductionSecrets,
+
   PORT: Number(process.env.PORT) || 5001,
   HOST: process.env.HOST || '0.0.0.0',
   NODE_ENV: process.env.NODE_ENV || 'development',

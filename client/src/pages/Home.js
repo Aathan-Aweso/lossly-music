@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { usePlayer } from '../contexts/PlayerContext';
 import { checkDolbyAtmosSupport } from '../utils/audioUtils';
+import config from '../config';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5001';
+const API_BASE_URL = config.API_URL;
 
 const Home = () => {
   const [featuredPlaylists, setFeaturedPlaylists] = useState([]);
