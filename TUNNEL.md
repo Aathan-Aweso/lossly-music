@@ -44,8 +44,8 @@ them. (Rotating `JWT_SECRET` logs everyone out and invalidates active streams.)
 2. Go to **Zero Trust** → **Networks** → **Tunnels** → **Create a tunnel**.
 3. Choose **Cloudflared**, name it `lossly`, and **copy the token** it shows.
 4. Add a **Public Hostname**:
-   - **Subdomain:** `music` (giving you `music.yourdomain.com`)
-   - **Domain:** your domain
+   - **Subdomain:** `music` (giving you `music.aathan.in`)
+   - **Domain:** `aathan.in`
    - **Service Type:** `HTTP`
    - **URL:** `app:5001`
 
@@ -57,7 +57,7 @@ them. (Rotating `JWT_SECRET` logs everyone out and invalidates active streams.)
 Edit `.env`:
 
 ```
-CLIENT_URL=https://music.yourdomain.com
+CLIENT_URL=https://music.aathan.in
 TUNNEL_TOKEN=<the token you copied>
 ```
 
@@ -78,7 +78,7 @@ docker compose ps       # all three services should be healthy
 docker compose logs -f  # watch for problems
 ```
 
-Your player is live at `https://music.yourdomain.com`.
+Your player is live at `https://music.aathan.in`.
 
 Register an account through the web UI — the first account is yours.
 
@@ -89,6 +89,16 @@ Register an account through the web UI — the first account is yours.
 ### Through the browser
 Log in and use the upload page. Metadata (title, artist, album, cover art) is
 read from the file's own tags. Good for a handful of tracks.
+
+> **Cloudflare caps uploads at 100 MB per request on the Free and Pro plans.**
+> That limit is enforced by Cloudflare before the request ever reaches your
+> machine, so raising `MAX_FILE_SIZE` will not help — a long or hi-res 24/192
+> track can exceed it and comes back as a `413`. This only affects *uploads*;
+> streaming is a download and is unaffected, at any file size.
+>
+> Two ways around it, both bypassing Cloudflare entirely:
+> - Bulk import (below) — reads from disk, never touches the network.
+> - Upload while on the same machine via `http://localhost:5001`.
 
 ### Bulk import (recommended for a whole library)
 Copy files into the `songs/` folder, then:
@@ -156,11 +166,17 @@ You skipped `./setup.sh`, or `.env` isn't in the same folder as
 The public hostname's URL must be `app:5001`, not `localhost:5001`.
 
 **Uploads fail on large files**
-Raise `MAX_FILE_SIZE` in `.env` (bytes) and restart. Hi-res 24/192 tracks can
-exceed the 100MB default.
+If the file is under 100 MB, raise `MAX_FILE_SIZE` in `.env` (bytes) and
+restart. If it's over 100 MB you're hitting Cloudflare's request cap, which
+you cannot raise from this side — use bulk import instead (see above).
+
+**Listening rooms don't sync between devices**
+The rooms feature needs WebSockets. Cloudflare proxies these by default, but
+if you've changed **Network** settings in the dashboard, confirm *WebSockets*
+is still enabled.
 
 **Everything works at home but not on mobile data**
-Confirm you're using the `https://music.yourdomain.com` URL and not a LAN
+Confirm you're using the `https://music.aathan.in` URL and not a LAN
 address like `192.168.x.x`.
 
 ---

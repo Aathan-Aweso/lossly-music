@@ -20,7 +20,7 @@ existing() {
 JWT_SECRET="$(existing JWT_SECRET)";         [ -n "$JWT_SECRET" ]     || JWT_SECRET="$(gen)"
 SESSION_SECRET="$(existing SESSION_SECRET)"; [ -n "$SESSION_SECRET" ] || SESSION_SECRET="$(gen)"
 TUNNEL_TOKEN="$(existing TUNNEL_TOKEN)"
-CLIENT_URL="$(existing CLIENT_URL)"
+CLIENT_URL="$(existing CLIENT_URL)"; [ -n "$CLIENT_URL" ] || CLIENT_URL="${CLIENT_URL_DEFAULT:-https://music.aathan.in}"
 
 if [ -f "$ENV_FILE" ]; then
   cp "$ENV_FILE" "$ENV_FILE.bak"
@@ -33,8 +33,7 @@ cat > "$ENV_FILE" << EOL
 JWT_SECRET=${JWT_SECRET}
 SESSION_SECRET=${SESSION_SECRET}
 
-# Your public HTTPS hostname, e.g. https://music.yourdomain.com
-# Must match exactly: no trailing slash, https not http.
+# Your public HTTPS hostname. Must match exactly: no trailing slash, https.
 CLIENT_URL=${CLIENT_URL}
 
 # Cloudflare Zero Trust > Networks > Tunnels > create tunnel > copy token.
