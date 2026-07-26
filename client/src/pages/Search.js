@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { usePlayer } from '../contexts/PlayerContext';
 import { useDebounce } from '../hooks/useDebounce';
+import config from '../config';
 
 const Search = () => {
   const [query, setQuery] = useState('');
@@ -83,7 +84,7 @@ const Search = () => {
                   >
                     <div className="flex items-center space-x-4">
                       <img
-                        src={`http://localhost:5001/api/songs/cover/${song.coverArt}`}
+                        src={`${config.API_URL}/api/songs/cover/${song.coverArt}`}
                         alt={song.title}
                         className="w-12 h-12 rounded-md"
                       />

@@ -37,6 +37,29 @@ router.get('/public', async (req, res) => {
   }
 });
 
+// Search public playlists by name/description. Declared before /:id so the
+// literal "search" segment is not parsed as an id.
+router.get('/search', async (req, res) => {
+  try {
+    const q = String(req.query.q || '').trim();
+    if (!q) return res.json([]);
+
+    // Escape regex metacharacters so user input can't alter the pattern.
+    const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+
+    const playlists = await Playlist.find({
+      isPublic: true,
+      $or: [{ name: rx }, { description: rx }],
+    })
+      .limit(50)
+      .populate('owner', 'username');
+
+    res.json(playlists);
+  } catch {
+    res.status(500).json({ message: 'Error searching playlists.' });
+  }
+});
+
 router.get('/:id', async (req, res) => {
   try {
     const playlist = await Playlist.findById(req.params.id)
