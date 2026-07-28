@@ -91,16 +91,16 @@ const Player = () => {
     ? 'text-emerald-400'
     : roomSyncStatus === 'degraded'
       ? 'text-amber-400'
-      : 'text-gray-400';
+      : 'text-muted';
 
   const currentQualityLabel = QUALITY_OPTIONS.find(o => o.value === quality)?.label || 'Lossless';
 
   if (!currentSong) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-gray-950/85 backdrop-blur-2xl">
+    <div className="glass fixed bottom-0 left-0 right-0 z-40 border-x-0 border-b-0">
       {/* Progress doubles as a hairline across the very top of the bar. */}
-      <div className="h-px w-full bg-white/5">
+      <div className="h-px w-full bg-line/10">
         <div
           className="h-full bg-gradient-to-r from-primary-500 to-primary-300 transition-[width] duration-200"
           style={{ width: `${Math.max(0, Math.min(100, progress || 0))}%` }}
@@ -111,7 +111,7 @@ const Player = () => {
 
           {/* Song info */}
           <div className="flex min-w-0 items-center gap-3 lg:w-1/3">
-            <div className="h-16 w-16 flex-shrink-0 overflow-hidden rounded-xl bg-white/5 shadow-lift">
+            <div className="h-16 w-16 flex-shrink-0 overflow-hidden rounded-xl bg-bg shadow-soft">
               {currentSong.coverArt ? (
                 <img
                   src={`${config.API_URL}/api/songs/cover/${currentSong.coverArt}`}
@@ -119,14 +119,14 @@ const Player = () => {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-gray-600">
+                <div className="flex h-full w-full items-center justify-center text-faint">
                   <span className="text-xs font-bold">♪</span>
                 </div>
               )}
             </div>
             <div className="min-w-0">
-              <h3 className="truncate text-sm font-semibold tracking-tight text-white">{currentSong.title}</h3>
-              <p className="truncate text-xs text-gray-400">{currentSong.artist}</p>
+              <h3 className="truncate text-sm font-semibold tracking-tight text-ink">{currentSong.title}</h3>
+              <p className="truncate text-xs text-muted">{currentSong.artist}</p>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 {currentSong.format === 'FLAC' && quality === 'lossless' && (
                   <span className="chip chip-lossless">
@@ -143,7 +143,7 @@ const Player = () => {
                     {currentSong.analysis.camelot ? ` · ${currentSong.analysis.camelot}` : ''}
                   </span>
                 )}
-                <span className="tabular text-[10px] text-gray-600">
+                <span className="tabular text-[10px] text-faint">
                   {fmtListened(listeningTime)} listened
                 </span>
               </div>
@@ -153,38 +153,38 @@ const Player = () => {
           {/* Playback controls + progress */}
           <div className="lg:w-1/3">
             <div className="flex items-center justify-center gap-3">
-              <button onClick={playPrevious} className="rounded-lg p-2 text-gray-400 transition hover:bg-white/5 hover:text-white disabled:opacity-30" disabled={!queue.length}>
+              <button onClick={playPrevious} className="rounded-lg p-2 text-muted transition hover:text-ink disabled:opacity-30" disabled={!queue.length}>
                 <BackwardIcon className="h-5 w-5" />
               </button>
               <button
                 onClick={toggleShuffle}
-                className={`rounded-lg p-2 transition hover:bg-white/5 disabled:opacity-30 ${shuffle ? 'text-primary-400' : 'text-gray-400 hover:text-white'}`}
+                className={`rounded-lg p-2 transition disabled:opacity-30 ${shuffle ? 'text-primary-400' : 'text-muted hover:text-ink'}`}
                 disabled={!queue.length}
               >
                 <ArrowsRightLeftIcon className="h-5 w-5" />
               </button>
               <button
                 onClick={togglePlay}
-                className="rounded-full bg-white p-2.5 text-gray-950 transition hover:scale-105 hover:shadow-glow active:scale-95"
+                className="rounded-full bg-primary-500 p-2.5 text-white transition hover:scale-105 hover:bg-primary-400 hover:shadow-glow active:scale-95"
               >
                 {isPlaying ? <PauseIcon className="h-5 w-5" /> : <PlayIcon className="h-5 w-5" />}
               </button>
               <button
                 onClick={toggleRepeat}
-                className={`rounded-lg p-2 transition hover:bg-white/5 ${repeat !== 'none' ? 'text-primary-400' : 'text-gray-400 hover:text-white'}`}
+                className={`rounded-lg p-2 transition ${repeat !== 'none' ? 'text-primary-400' : 'text-muted hover:text-ink'}`}
               >
                 <ArrowPathIcon className={`h-5 w-5 ${repeat === 'one' ? 'rotate-180' : ''}`} />
               </button>
-              <button onClick={playNext} className="rounded-lg p-2 text-gray-400 transition hover:bg-white/5 hover:text-white disabled:opacity-30" disabled={!queue.length}>
+              <button onClick={playNext} className="rounded-lg p-2 text-muted transition hover:text-ink disabled:opacity-30" disabled={!queue.length}>
                 <ForwardIcon className="h-5 w-5" />
               </button>
             </div>
 
             <div className="mt-2 flex items-center gap-2">
-              <span className="tabular w-10 text-right text-[11px] text-gray-500">{fmt(currentTime)}</span>
+              <span className="tabular w-10 text-right text-[11px] text-muted">{fmt(currentTime)}</span>
               <div
                 ref={progressBarRef}
-                className="group relative h-1 flex-1 cursor-pointer rounded-full bg-white/10"
+                className="group relative h-1 flex-1 cursor-pointer rounded-full bg-line/15"
                 onClick={(e) => { if (!isDragging) seekTo(calcSeek(e)); }}
                 onMouseDown={(e) => { setIsDragging(true); seekTo(calcSeek(e)); }}
                 onMouseUp={() => setIsDragging(false)}
@@ -197,7 +197,7 @@ const Player = () => {
                   style={{ left: `${Math.max(0, Math.min(100, progress || 0))}%` }}
                 />
               </div>
-              <span className="tabular w-10 text-[11px] text-gray-500">{fmt(duration)}</span>
+              <span className="tabular w-10 text-[11px] text-muted">{fmt(duration)}</span>
             </div>
           </div>
 
@@ -206,7 +206,7 @@ const Player = () => {
 
             {/* Volume + quality selector */}
             <div className="flex w-full items-center justify-end gap-3">
-              <button onClick={() => setVolume(volume === 0 ? 0.8 : 0)} className="text-gray-300 transition hover:text-white">
+              <button onClick={() => setVolume(volume === 0 ? 0.8 : 0)} className="text-muted transition hover:text-ink">
                 {volume === 0 ? <SpeakerXMarkIcon className="h-5 w-5" /> : <SpeakerWaveIcon className="h-5 w-5" />}
               </button>
               <input
@@ -219,20 +219,20 @@ const Player = () => {
               <div className="relative">
                 <button
                   onClick={() => setShowQuality(v => !v)}
-                  className="rounded-lg border border-white/10 px-2.5 py-1 text-[11px] font-medium text-gray-300 transition hover:border-white/25 hover:text-white"
+                  className="panel rounded-lg px-2.5 py-1 text-[11px] font-medium text-muted transition hover:text-ink"
                 >
                   {currentQualityLabel}
                 </button>
                 {showQuality && (
-                  <div className="absolute bottom-9 right-0 z-50 w-48 overflow-hidden rounded-xl border border-white/10 bg-gray-900/95 shadow-lift backdrop-blur-xl">
+                  <div className="glass absolute bottom-9 right-0 z-50 w-48 overflow-hidden rounded-xl shadow-lift">
                     {QUALITY_OPTIONS.map(opt => (
                       <button
                         key={opt.value}
                         onClick={() => { setQuality(opt.value); setShowQuality(false); }}
-                        className={`flex w-full items-center justify-between px-3 py-2.5 text-left text-xs transition hover:bg-white/5 ${quality === opt.value ? 'text-primary-300' : 'text-gray-300'}`}
+                        className={`row-hover flex w-full items-center justify-between px-3 py-2.5 text-left text-xs ${quality === opt.value ? 'text-primary-500 dark:text-primary-300' : 'text-muted'}`}
                       >
                         <span className="font-medium">{opt.label}</span>
-                        <span className="text-[10px] text-gray-600">{opt.desc}</span>
+                        <span className="text-[10px] text-faint">{opt.desc}</span>
                       </button>
                     ))}
                   </div>
@@ -241,13 +241,13 @@ const Player = () => {
             </div>
 
             {/* Room sync */}
-            <div className="w-full rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
+            <div className="panel w-full rounded-xl p-2.5">
               <div className="mb-1 flex items-center justify-between text-xs">
                 <div className={`flex items-center gap-1 ${syncColor}`}>
                   <SignalIcon className="h-3.5 w-3.5" />
                   <span>{roomId ? `Room ${roomId}` : 'Room sync off'}</span>
                 </div>
-                <div className="flex items-center gap-1 text-gray-400">
+                <div className="flex items-center gap-1 text-muted">
                   <UserGroupIcon className="h-3.5 w-3.5" />
                   <span>{roomMemberCount}</span>
                 </div>
@@ -258,20 +258,20 @@ const Player = () => {
                   onChange={(e) => setRoomInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && !roomId && handleJoinRoom()}
                   placeholder="room-id"
-                  className="h-8 flex-1 rounded-lg border border-white/10 bg-gray-950/60 px-2.5 text-xs text-white outline-none transition focus:border-primary-500/60"
+                  className="h-8 flex-1 rounded-lg border bg-bg px-2.5 text-xs text-ink outline-none transition hairline focus:border-primary-400"
                 />
                 {!roomId ? (
                   <button
                     onClick={handleJoinRoom}
                     disabled={isJoiningRoom}
-                    className="h-8 rounded-lg bg-primary-500 px-3 text-xs font-semibold text-gray-950 transition hover:bg-primary-400 disabled:opacity-50"
+                    className="h-8 rounded-lg bg-primary-500 px-3 text-xs font-semibold text-white transition hover:bg-primary-400 disabled:opacity-50"
                   >
                     {isJoiningRoom ? 'Joining…' : 'Join'}
                   </button>
                 ) : (
                   <button
                     onClick={handleLeaveRoom}
-                    className="h-8 rounded-lg border border-white/10 px-3 text-xs font-medium text-gray-200 transition hover:bg-white/5"
+                    className="panel h-8 rounded-lg px-3 text-xs font-medium text-ink transition"
                   >
                     Leave
                   </button>

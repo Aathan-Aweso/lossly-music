@@ -39,26 +39,26 @@ const TrackRow = ({
       role="button"
       tabIndex={0}
       className={[
-        'group flex cursor-pointer items-center gap-4 border-b border-white/[0.06] px-3 py-3 transition',
-        'last:border-b-0 hover:bg-white/[0.05] focus:outline-none',
-        'focus-visible:bg-white/[0.07] md:px-4',
-        isCurrent ? 'bg-primary-500/[0.07]' : '',
+        'group row-hover flex cursor-pointer items-center gap-4 border-b px-3 py-3 hairline',
+        'last:border-b-0 focus:outline-none',
+        'md:px-4',
+        isCurrent ? 'bg-primary-400/[0.09]' : '',
       ].join(' ')}
     >
       {/* index / play affordance */}
-      <div className="tabular hidden w-6 shrink-0 justify-center text-xs text-gray-600 sm:flex">
+      <div className="tabular hidden w-6 shrink-0 justify-center text-xs text-faint sm:flex">
         {isPlaying ? (
           <NowPlayingBars />
         ) : (
           <>
             <span className="group-hover:hidden">{index + 1}</span>
-            <PlayIcon className="hidden h-3.5 w-3.5 text-white group-hover:block" />
+            <PlayIcon className="hidden h-3.5 w-3.5 text-ink group-hover:block" />
           </>
         )}
       </div>
 
       {/* artwork */}
-      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-white/5">
+      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-bg">
         {song.coverArt ? (
           <img
             src={`${coverBase}/api/songs/cover/${song.coverArt}`}
@@ -67,7 +67,7 @@ const TrackRow = ({
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-[9px] font-bold tracking-wider text-gray-600">
+          <div className="flex h-full w-full items-center justify-center text-[9px] font-bold tracking-wider text-faint">
             {song.format || '♪'}
           </div>
         )}
@@ -78,24 +78,24 @@ const TrackRow = ({
         <h3
           className={[
             'truncate text-sm font-medium',
-            isCurrent ? 'text-primary-300' : 'text-white',
+            isCurrent ? 'text-primary-500 dark:text-primary-300' : 'text-ink',
           ].join(' ')}
         >
           {song.title}
         </h3>
-        <p className="truncate text-xs text-gray-500">
+        <p className="truncate text-xs text-muted">
           {song.artist}
-          {song.album ? <span className="text-gray-600"> · {song.album}</span> : null}
+          {song.album ? <span className="text-faint"> · {song.album}</span> : null}
         </p>
       </div>
 
       {/* musical analysis — only once the analyzer has processed the track */}
       {analysis?.bpm && (
-        <div className="tabular hidden shrink-0 items-center gap-3 text-[11px] text-gray-500 lg:flex">
+        <div className="tabular hidden shrink-0 items-center gap-3 text-[11px] text-muted lg:flex">
           <span title="Tempo">{Math.round(analysis.bpm)} BPM</span>
           {analysis.camelot && (
             <span
-              className="rounded border border-white/10 px-1.5 py-0.5"
+              className="rounded border px-1.5 py-0.5 hairline"
               title={`Key ${analysis.key} · Camelot ${analysis.camelot}`}
             >
               {analysis.camelot}
@@ -119,7 +119,7 @@ const TrackRow = ({
         )}
       </div>
 
-      <span className="tabular w-11 shrink-0 text-right text-xs text-gray-500">
+      <span className="tabular w-11 shrink-0 text-right text-xs text-muted">
         {fmtDuration(song.duration)}
       </span>
     </div>

@@ -1,10 +1,81 @@
-/* No @import for webfonts: the server's CSP allows styles and fonts only from
-   'self', so a Google Fonts import is blocked in production and silently falls
-   back. The Tailwind system stack renders SF Pro / Segoe UI natively instead. */
+/* No webfont @import: the server's CSP allows styles and fonts from 'self'
+   only, so an external font request is blocked in production. The Tailwind
+   system stack renders SF Pro / Segoe UI natively instead. */
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ── theme tokens ───────────────────────────────────────────────────────────
+   Channels are space-separated RGB so Tailwind's <alpha-value> works, i.e.
+   bg-surface/60 resolves correctly in both themes.                          */
+
+:root {
+  /* Light: soft lavender-tinted paper with white panels floating on it. */
+  --c-bg: 243 243 248;
+  --c-surface: 255 255 255;
+  --c-raised: 255 255 255;
+  --c-line: 12 12 20;          /* used at low alpha as a hairline */
+  --c-ink: 18 18 24;
+  --c-muted: 96 96 112;
+  --c-faint: 148 148 166;
+
+  --c-accent-300: 20 160 148;
+  --c-accent-400: 13 148 136;
+  --c-accent-500: 15 118 110;
+  --c-accent-600: 17 94 89;
+  --c-accent-700: 19 78 74;
+
+  --c-warm-300: 180 120 40;
+  --c-warm-400: 200 133 45;
+  --c-warm-500: 217 151 63;
+
+  --line-alpha: 0.1;
+  --panel-alpha: 1;
+  --hover-alpha: 0.04;
+
+  --shadow-lift: 0 18px 40px -22px rgb(20 20 40 / 0.35);
+  --shadow-soft: 0 2px 10px -2px rgb(20 20 40 / 0.10), 0 10px 30px -12px rgb(20 20 40 / 0.12);
+
+  --wash-1: rgb(13 148 136 / 0.10);
+  --wash-2: rgb(217 151 63 / 0.08);
+
+  color-scheme: light;
+}
+
+.dark {
+  /* Dark: near-black with a slight cool cast, so album art is the brightest
+     thing on screen. */
+  --c-bg: 8 8 10;
+  --c-surface: 20 20 24;
+  --c-raised: 31 31 37;
+  --c-line: 255 255 255;
+  --c-ink: 242 242 245;
+  --c-muted: 139 139 152;
+  --c-faint: 90 90 104;
+
+  --c-accent-300: 94 234 212;
+  --c-accent-400: 45 212 191;
+  --c-accent-500: 20 184 166;
+  --c-accent-600: 13 148 136;
+  --c-accent-700: 15 118 110;
+
+  --c-warm-300: 246 208 138;
+  --c-warm-400: 234 180 100;
+  --c-warm-500: 217 151 63;
+
+  --line-alpha: 0.12;
+  --panel-alpha: 0.04;
+  --hover-alpha: 0.06;
+
+  --shadow-lift: 0 18px 40px -18px rgb(0 0 0 / 0.9);
+  --shadow-soft: 0 2px 12px -4px rgb(0 0 0 / 0.6);
+
+  --wash-1: rgb(20 184 166 / 0.10);
+  --wash-2: rgb(217 151 63 / 0.07);
+
+  color-scheme: dark;
+}
 
 @layer base {
   html {
@@ -12,13 +83,13 @@
   }
 
   body {
-    @apply bg-gray-950 text-gray-100 antialiased;
-    /* Two faint coloured washes keep the near-black from reading as flat grey
-       without competing with album art. */
+    @apply bg-bg text-ink antialiased;
     background-image:
-      radial-gradient(60rem 60rem at 85% -10%, rgba(20, 184, 166, 0.10), transparent 60%),
-      radial-gradient(50rem 50rem at 0% 0%, rgba(217, 151, 63, 0.07), transparent 55%);
+      radial-gradient(60rem 60rem at 85% -10%, var(--wash-1), transparent 60%),
+      radial-gradient(50rem 50rem at 0% 0%, var(--wash-2), transparent 55%);
     background-attachment: fixed;
+    /* Theme swaps should feel like a dimmer, not a strobe. */
+    transition: background-color 0.35s ease, color 0.35s ease;
   }
 
   /* Times, bitrates and BPM must not jitter as digits change. */
@@ -29,7 +100,7 @@
   }
 
   ::selection {
-    @apply bg-primary-500/30 text-white;
+    @apply bg-primary-400/30;
   }
 }
 
@@ -43,14 +114,14 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(139, 139, 152, 0.25);
+  background: rgb(var(--c-faint) / 0.4);
   border-radius: 999px;
   border: 3px solid transparent;
   background-clip: content-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(139, 139, 152, 0.45);
+  background: rgb(var(--c-faint) / 0.7);
   background-clip: content-box;
 }
 
@@ -65,7 +136,7 @@ input[type='range'] {
 }
 
 input[type='range']::-webkit-slider-runnable-track {
-  background: rgba(139, 139, 152, 0.3);
+  background: rgb(var(--c-faint) / 0.4);
   border-radius: 999px;
   height: 3px;
 }
@@ -75,7 +146,7 @@ input[type='range']::-webkit-slider-thumb {
   appearance: none;
   width: 12px;
   height: 12px;
-  background: #f2f2f5;
+  background: rgb(var(--c-ink));
   border-radius: 50%;
   margin-top: -4.5px;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
@@ -83,11 +154,11 @@ input[type='range']::-webkit-slider-thumb {
 
 input[type='range']:hover::-webkit-slider-thumb {
   transform: scale(1.15);
-  box-shadow: 0 0 0 6px rgba(45, 212, 191, 0.15);
+  box-shadow: 0 0 0 6px rgb(var(--c-accent-400) / 0.18);
 }
 
 input[type='range']::-moz-range-track {
-  background: rgba(139, 139, 152, 0.3);
+  background: rgb(var(--c-faint) / 0.4);
   border-radius: 999px;
   height: 3px;
 }
@@ -95,20 +166,37 @@ input[type='range']::-moz-range-track {
 input[type='range']::-moz-range-thumb {
   width: 12px;
   height: 12px;
-  background: #f2f2f5;
+  background: rgb(var(--c-ink));
   border-radius: 50%;
   border: none;
 }
 
 @layer components {
-  /* Frosted panel — the base surface for the navbar, player and cards. */
+  /* Hairline that reads correctly on paper and on near-black. */
+  .hairline {
+    border-color: rgb(var(--c-line) / var(--line-alpha));
+  }
+
+  .panel {
+    background-color: rgb(var(--c-surface) / var(--panel-alpha));
+    border: 1px solid rgb(var(--c-line) / var(--line-alpha));
+  }
+
   .glass {
-    @apply border border-white/10 bg-white/[0.04] backdrop-blur-xl;
+    background-color: rgb(var(--c-surface) / 0.72);
+    border-color: rgb(var(--c-line) / var(--line-alpha));
+    @apply border backdrop-blur-xl;
   }
 
   .card {
-    @apply rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition
-           duration-300 hover:border-white/20 hover:bg-white/[0.06];
+    @apply panel rounded-2xl p-4 transition duration-300;
+    box-shadow: var(--shadow-soft);
+  }
+
+  .card:hover {
+    border-color: rgb(var(--c-line) / calc(var(--line-alpha) * 2));
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-2px);
   }
 
   .btn {
@@ -118,38 +206,46 @@ input[type='range']::-moz-range-thumb {
   }
 
   .btn-primary {
-    @apply bg-primary-500 text-gray-950 hover:bg-primary-400
+    @apply bg-primary-500 text-white hover:bg-primary-400
            hover:shadow-glow active:scale-[0.98];
   }
 
   .btn-ghost {
-    @apply border border-white/10 text-gray-200 hover:border-white/25
-           hover:bg-white/5 hover:text-white;
+    @apply panel text-ink hover:shadow-soft active:scale-[0.98];
   }
 
   .input {
-    @apply w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5
-           text-sm text-white placeholder-gray-500 outline-none transition
-           focus:border-primary-500/60 focus:bg-white/[0.07]
-           focus:ring-2 focus:ring-primary-500/20;
+    @apply panel w-full rounded-xl px-4 py-2.5 text-sm text-ink
+           outline-none transition placeholder:text-faint
+           focus:border-primary-400/60 focus:ring-2 focus:ring-primary-400/20;
   }
 
-  /* Small metadata pills: format, bitrate, sample rate, BPM, key. */
   .chip {
     @apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5
            text-[10px] font-semibold uppercase tracking-wider;
   }
 
   .chip-lossless {
-    @apply border-primary-500/30 bg-primary-500/10 text-primary-300;
+    @apply border-primary-400/30 bg-primary-400/10 text-primary-500
+           dark:text-primary-300;
   }
 
   .chip-hires {
-    @apply border-hires-500/30 bg-hires-500/10 text-hires-300;
+    @apply border-hires-400/30 bg-hires-400/10 text-hires-500
+           dark:text-hires-300;
   }
 
   .chip-muted {
-    @apply border-white/10 bg-white/5 text-gray-400;
+    @apply bg-transparent text-muted;
+    border-color: rgb(var(--c-line) / var(--line-alpha));
+  }
+
+  .row-hover {
+    transition: background-color 0.2s ease;
+  }
+
+  .row-hover:hover {
+    background-color: rgb(var(--c-line) / var(--hover-alpha));
   }
 
   /* Section heading with a hairline rule that fades out. */
@@ -160,13 +256,40 @@ input[type='range']::-moz-range-thumb {
   .rule::after {
     content: '';
     @apply absolute bottom-0 left-0 h-px w-full;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.18), transparent);
+    background: linear-gradient(
+      90deg,
+      rgb(var(--c-line) / calc(var(--line-alpha) * 1.6)),
+      transparent
+    );
   }
 }
 
-/* Equaliser bars shown on the currently-playing row. */
 .eq-bar {
   transform-origin: bottom;
+}
+
+/* ── explore carousel ──────────────────────────────────────────────────────
+   Items are laid out on an arc: each one is pushed right and rotated in
+   proportion to its distance from the focus point. Transforms are written
+   from JS via CSS variables so the browser can composite them on the GPU.  */
+
+.arc-track {
+  scroll-snap-type: y mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.arc-track::-webkit-scrollbar {
+  display: none;
+}
+
+.arc-item {
+  scroll-snap-align: center;
+  transform: translate3d(var(--arc-x, 0px), 0, 0) rotate(var(--arc-rot, 0deg))
+             scale(var(--arc-scale, 1));
+  opacity: var(--arc-opacity, 1);
+  transition: opacity 0.25s linear;
+  will-change: transform, opacity;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -180,5 +303,11 @@ input[type='range']::-moz-range-thumb {
 
   html {
     scroll-behavior: auto;
+  }
+
+  /* Keep the list legible and flat rather than curved. */
+  .arc-item {
+    transform: none;
+    opacity: 1;
   }
 }

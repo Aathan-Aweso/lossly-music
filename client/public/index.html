@@ -3,18 +3,39 @@
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#08080a" />
     <meta
       name="description"
-      content="Lossless Music Streamer - High-quality music streaming service"
+      content="Lossly — bit-perfect lossless music streaming"
     />
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
-    <title>Lossless Music Streamer</title>
+    <title>Lossly</title>
+    <script>
+      // Resolve the theme before first paint. Without this the page renders in
+      // the default theme and then swaps once React mounts, which reads as a
+      // flash — especially going from white to near-black.
+      (function () {
+        try {
+          var saved = localStorage.getItem('lossly-theme');
+          var mode = ['light', 'dark', 'system'].indexOf(saved) >= 0 ? saved : 'system';
+          var dark =
+            mode === 'dark' ||
+            (mode === 'system' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+          document
+            .querySelector('meta[name="theme-color"]')
+            .setAttribute('content', dark ? '#08080a' : '#f3f3f8');
+        } catch (e) {
+          /* localStorage blocked — fall through to the CSS default. */
+        }
+      })();
+    </script>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
   </body>
-</html> 
+</html>

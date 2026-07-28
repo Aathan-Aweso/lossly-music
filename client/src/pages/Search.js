@@ -45,7 +45,7 @@ const Search = () => {
   return (
     <div className="space-y-10">
       <div className="relative">
-        <MagnifyingGlassIcon className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500" />
+        <MagnifyingGlassIcon className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
         <input
           type="search"
           placeholder="Search tracks, artists, albums…"
@@ -59,15 +59,15 @@ const Search = () => {
       {loading && (
         <div className="space-y-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-16 animate-pulse rounded-xl bg-white/[0.03]" />
+            <div key={i} className="h-16 animate-pulse rounded-xl bg-surface" />
           ))}
         </div>
       )}
 
       {empty && (
-        <div className="rounded-2xl border border-dashed border-white/10 p-12 text-center">
-          <p className="text-sm text-gray-400">
-            Nothing matching <span className="text-white">“{debouncedQuery}”</span>
+        <div className="rounded-2xl border border-dashed p-12 text-center hairline">
+          <p className="text-sm text-muted">
+            Nothing matching <span className="text-ink">“{debouncedQuery}”</span>
           </p>
         </div>
       )}
@@ -75,10 +75,10 @@ const Search = () => {
       {!loading && results.songs.length > 0 && (
         <section>
           <div className="rule mb-4 flex items-end justify-between">
-            <h2 className="text-lg font-semibold tracking-tight text-white">Tracks</h2>
-            <span className="tabular text-xs text-gray-500">{results.songs.length}</span>
+            <h2 className="text-lg font-semibold tracking-tight text-ink">Tracks</h2>
+            <span className="tabular text-xs text-muted">{results.songs.length}</span>
           </div>
-          <div className="overflow-hidden rounded-2xl border border-white/10">
+          <div className="panel overflow-hidden rounded-2xl">
             {results.songs.map((song, i) => (
               <TrackRow
                 key={song._id}
@@ -98,12 +98,12 @@ const Search = () => {
       {!loading && results.playlists.length > 0 && (
         <section>
           <div className="rule mb-4">
-            <h2 className="text-lg font-semibold tracking-tight text-white">Playlists</h2>
+            <h2 className="text-lg font-semibold tracking-tight text-ink">Playlists</h2>
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
             {results.playlists.map((p) => (
               <Link key={p._id} to={`/playlist/${p._id}`} className="card group">
-                <div className="mb-3 aspect-square overflow-hidden rounded-xl bg-white/5">
+                <div className="mb-3 aspect-square overflow-hidden rounded-xl bg-bg">
                   <img
                     src={p.coverArt}
                     alt=""
@@ -111,8 +111,8 @@ const Search = () => {
                     onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
                   />
                 </div>
-                <h3 className="truncate text-sm font-medium text-white">{p.name}</h3>
-                <p className="tabular mt-0.5 text-xs text-gray-500">
+                <h3 className="truncate text-sm font-medium text-ink">{p.name}</h3>
+                <p className="tabular mt-0.5 text-xs text-muted">
                   {p.songs?.length || 0} tracks
                 </p>
               </Link>
@@ -123,7 +123,7 @@ const Search = () => {
 
       {!hasQuery && !loading && (
         <div className="py-16 text-center">
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted">
             Search your library by track, artist, album or genre.
           </p>
         </div>
